@@ -1,0 +1,286 @@
+{
+  "_leia": "Regras de negócio do painel. As partes 'arquivos', 'colunas_atividades' e 'religacao_lisc' definem a leitura: mudá-las descarta sozinho as leituras guardadas no navegador.",
+  "arquivos": {
+    "prefixo_atividades": "Atividades-",
+    "colunas_atividades_minimas": [
+      "Matrícula",
+      "Código/Descrição",
+      "Data",
+      "Status da Atividade"
+    ],
+    "_leia_atividades": "Arquivo que não começa com 'Atividades-' também é lido como atividades se tiver todas as colunas de 'colunas_atividades_minimas' (ex.: a base do dia exportada com outro nome).",
+    "colunas_cadastro": [
+      "NUM_LIGACAO",
+      "SIT_LIG",
+      "TOTAL_ECO"
+    ],
+    "colunas_catalogo": [
+      "SERVICO",
+      "CATEGORIA"
+    ],
+    "_leia_religacao_lisc": "A planilha de religação LISC/autoreligação é reconhecida pelas colunas obrigatórias de 'religacao_lisc'.",
+    "colunas_compulsoria": [
+      "NUM_LIGACAO",
+      "ABERTURA CORTADOS"
+    ],
+    "_leia_compulsoria": "Planilha de religa compulsória (base de cortados com NUM_LIGACAO e ABERTURA CORTADOS): as matrículas dela são cruzadas com os serviços. Filtro 'Religa compulsória' ligado: contam como religadas; desligado: saem do cálculo."
+  },
+  "colunas_atividades": {
+    "id": "ID da Atividade",
+    "recurso": "Recurso",
+    "conta": "Número da Conta",
+    "matricula": "Matrícula",
+    "servico": "Código/Descrição",
+    "data": "Data",
+    "status": "Status da Atividade",
+    "cidade": "Cidade",
+    "parecer": "Parecer De Campo",
+    "motivo": "Motivo de Não Execução - Normal",
+    "valor_debito": "Valor Total dos Débitos",
+    "negociou": "Negociou O Débito?"
+  },
+  "categorias": {
+    "corte": "CORTE",
+    "religacao": "RELIGAÇÃO",
+    "implantacao": "IMPLANTAÇÃO DE LIGAÇÃO DE ÁGUA",
+    "pos_corte": "VISTORIA PÓS CORTE"
+  },
+  "status": {
+    "finalizada": "Finalizada",
+    "pos_corte_aceitos": [
+      "Finalizada",
+      "Encerrada com Ocorrência"
+    ],
+    "pos_corte_sem_sucesso": "Encerrada com Ocorrência",
+    "religacao_fechada": [
+      "Finalizada",
+      "Cancelada",
+      "Encerrada com Ocorrência"
+    ],
+    "_leia_religacao_fechada": "OS de religação com qualquer status FORA desta lista (Pendente, Iniciada, Em Rota, Paralisada, não agendada…) é religação em aberto: com o filtro 'Pendentes = religadas' o corte conta como religado. Sem data (arquivo 'Não agendado'), vale para o último corte da matrícula, na data da leitura."
+  },
+  "tipos": {
+    "_leia": "Tipo do corte/religação pela descrição do serviço, na ordem: o primeiro termo encontrado vale.",
+    "ordem": [
+      [
+        "LISC",
+        "LISC"
+      ],
+      [
+        "REDE",
+        "REDE"
+      ],
+      [
+        "RAMAL",
+        "RAMAL"
+      ],
+      [
+        "CAVALETE",
+        "CAVALETE"
+      ],
+      [
+        "AUTORELIGA",
+        "AUTORELIGAÇÃO"
+      ],
+      [
+        "INDEVIDO",
+        "CORTE INDEVIDO"
+      ]
+    ],
+    "outros": "OUTROS",
+    "_leia_prioridade": "Mesma matrícula com mais de um corte no mesmo dia (ex.: OS principal + LISC): vale o tipo que vem primeiro nesta lista.",
+    "prioridade_mesmo_dia": [
+      "REDE",
+      "RAMAL",
+      "CAVALETE",
+      "LISC",
+      "OUTROS"
+    ]
+  },
+  "regua": {
+    "_leia": "Dias cortado = hoje − data do corte (só para quem não religou e não teve pós-corte).",
+    "religado_apos_pos": "Religado após pós corte",
+    "religado": "Religado",
+    "com_pos": "Realizado pós corte",
+    "faixas": [
+      {
+        "ate": 6,
+        "nome": "Sem pós corte - 7 dias"
+      },
+      {
+        "ate": 14,
+        "nome": "Sem pós corte 7 a 15 dias"
+      },
+      {
+        "ate": null,
+        "nome": "Sem pós corte + 15 dias"
+      }
+    ]
+  },
+  "permanencia": {
+    "_leia": "Dias = data da religação − data do corte. Cada faixa vai até 'ate' dias (inclusive).",
+    "faixas": [
+      {
+        "ate": 15,
+        "nome": "Menor que 15"
+      },
+      {
+        "ate": 30,
+        "nome": "15 a 30 dias"
+      },
+      {
+        "ate": 45,
+        "nome": "30 a 45 dias"
+      },
+      {
+        "ate": 90,
+        "nome": "45 a 90 dias"
+      },
+      {
+        "ate": 180,
+        "nome": "90 a 180 dias"
+      },
+      {
+        "ate": null,
+        "nome": "180 + dias"
+      }
+    ],
+    "sem_religacao": "Sem Religação"
+  },
+  "textos": {
+    "sem_religacao": "Sem Religação",
+    "ativa": "Ativa",
+    "sem_pos": "Sem Pós Corte",
+    "sem_cadastro": "Sem cadastro",
+    "pos_sem_sucesso": "1ª visita pós corte sem sucesso (Encerrada com Ocorrência)",
+    "compulsoria": "Religa compulsória"
+  },
+  "religacao_lisc": {
+    "_leia": "Planilha de religação LISC / autoreligação (relatório de O.S. executadas): cada linha com data de execução vira uma religação Finalizada. Cada coluna aceita os nomes da lista (sem diferença de acento, ponto ou espaço). Serviço fora do catálogo conta como religação se tiver 'RELIG' no nome; sem tipo no nome do serviço, vale o tipo do nome do arquivo (ex.: 'Autoreligação.xlsx' → AUTORELIGAÇÃO) e, sem nenhum, LISC.",
+    "colunas": {
+      "os": [
+        "Nº da O.S",
+        "Número da O.S",
+        "Nº O.S",
+        "O.S"
+      ],
+      "ano": [
+        "Ano da O.S",
+        "Ano O.S"
+      ],
+      "matricula": [
+        "Matrícula",
+        "Matricula",
+        "Matrícula do Imóvel",
+        "Nº da Matrícula"
+      ],
+      "servico": [
+        "Serviço Executado",
+        "Serviço",
+        "Descrição do Serviço",
+        "Tipo de Serviço"
+      ],
+      "data": [
+        "Dt. Execução",
+        "Data Execução",
+        "Data de Execução",
+        "Data da Execução"
+      ],
+      "cidade": [
+        "Nome da Localidade",
+        "Localidade",
+        "Município",
+        "Cidade",
+        "Nome do Município"
+      ],
+      "recurso": [
+        "Executor",
+        "Equipe",
+        "Recurso"
+      ]
+    },
+    "tipo_padrao": "LISC",
+    "obrigatorias": [
+      "matricula",
+      "servico",
+      "data"
+    ]
+  },
+  "supervisao": {
+    "_leia": "Sup de cada cidade (Nome da Localidade). Nomes parecidos nas atividades, LISC e cadastro ('São Francisco de Itabapoana', 'RIO DE JANEIRO - A', sem acento/pontuação) viram o nome desta lista. Cidade fora da lista fica em 'sem_sup'.",
+    "cidades": {
+      "RIO DE JANEIRO": "Leste",
+      "SAO GONCALO": "Leste",
+      "MAGE": "Leste",
+      "MARICA": "Leste",
+      "ITABORAI": "Leste",
+      "MUTONDO": "Leste",
+      "TANGUA": "Leste",
+      "SAQUAREMA": "Leste",
+      "ITAOCARA": "Interior",
+      "S.FCO.DO ITABAPOANA": "Interior",
+      "RIO BONITO": "Interior",
+      "CORDEIRO": "Interior",
+      "APERIBE": "Interior",
+      "CASIMIRO DE ABREU": "Interior",
+      "CANTAGALO": "Interior",
+      "MIRACEMA": "Interior",
+      "S.SEBASTIAO DO ALTO": "Interior",
+      "DUAS BARRAS": "Interior",
+      "CAMBUCI": "Interior",
+      "CACHOEIRAS DE MACACU": "Interior"
+    },
+    "sem_sup": "Sem Sup"
+  },
+  "conferencia": {
+    "_leia": "Planilha de conferência (base antiga do Excel): arquivo com 'conferencia' no nome. Usa a aba com NUM_LIGACAO e DATA_CONCLUSAO que tiver mais linhas; cada linha é comparada com o painel (matrícula + data do corte) e as diferenças aparecem na aba Dados com o motivo.",
+    "nome_contem": "conferencia",
+    "colunas": {
+      "matricula": [
+        "NUM_LIGACAO",
+        "Matrícula"
+      ],
+      "data": [
+        "DATA_CONCLUSAO",
+        "Data do corte"
+      ],
+      "descricao": [
+        "DESCRICAO"
+      ],
+      "mes_corte": [
+        "Mês Corte"
+      ],
+      "data_religacao": [
+        "Data Religação"
+      ],
+      "mes_religacao": [
+        "Mês Religação"
+      ],
+      "data_pos": [
+        "Data Pós Corte"
+      ],
+      "mes_pos": [
+        "Mês Pós Corte"
+      ],
+      "regua": [
+        "Regua de Cobrança",
+        "Régua de Cobrança"
+      ],
+      "dias": [
+        "Dias"
+      ],
+      "permanencia": [
+        "Permanencia",
+        "Permanência"
+      ],
+      "situacao": [
+        "Situação",
+        "SIT_LIG"
+      ]
+    }
+  },
+  "cortes": {
+    "_leia": "Corte seguido de outro corte da mesma matrícula sem religação Finalizada no meio: as análises usam só o último corte (o anterior sai da base de cortes). O saldo de economias não muda.",
+    "so_ultimo_corte_sem_religacao": true
+  }
+}
