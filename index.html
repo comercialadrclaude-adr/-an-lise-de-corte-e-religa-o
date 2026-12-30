@@ -322,14 +322,12 @@ body.imprimindo main { max-width:1020px; margin:0 auto; }                       
 <header class="top">
   <div class="top-linha">
     <div>
-      <div class="eyebrow">Águas do Rio • Relatório Executivo <span class="versao" id="versao">v70</span></div>
+      <div class="eyebrow">Águas do Rio • Relatório Executivo <span class="versao" id="versao">v71</span></div>
       <h1 id="titulo">Análise de Corte e Religação</h1>
     </div>
     <div class="ferramentas">
-      <button type="button" class="btn-top" id="btnConectar">📁 Conectar pasta</button>
       <button type="button" class="btn-top" id="btnAtualizar" disabled title="Relê a mesma pasta (Chrome e Edge)">↻ Atualizar</button>
       <button type="button" class="btn-top" id="btnPdf" hidden title="Abre a impressão: escolha “Salvar como PDF”">📄 Executivo</button>
-      <input type="file" id="inputPasta" webkitdirectory directory multiple hidden>
     </div>
   </div>
   <div class="filtros" id="filtros" hidden>
@@ -365,7 +363,7 @@ body.imprimindo main { max-width:1020px; margin:0 auto; }                       
     <div class="card">
       <div class="card-topo"><h2>Como usar — Análise de Corte e Religação</h2></div>
       <ol style="font-size:13px;line-height:1.5;margin:6px 0 10px 18px;padding:0">
-        <li>Clique em <b>📁 Conectar pasta</b> e escolha a pasta do SharePoint sincronizada no computador (OneDrive). As subpastas também são lidas.</li>
+        <li>A pasta é conectada na <b>Central de links</b>: conecte lá uma vez (a pasta do SharePoint sincronizada no OneDrive) e abra este painel pelo link da Central. O painel acha sozinho, pelo nome, a subpasta de <b>Corte e Religação</b> e lê só ela.</li>
         <li>Na pasta precisam estar:
           <ul>
             <li>os arquivos de atividades — o nome começa com <code>Atividades-</code> (atividade repetida entre arquivos conta uma vez, pelo <i>ID da Atividade</i>);</li>
@@ -373,10 +371,11 @@ body.imprimindo main { max-width:1020px; margin:0 auto; }                       
             <li>as planilhas de <b>religação LISC</b> (relatório de O.S. com as colunas <code>Matrícula</code>, <code>Serviço Executado</code> e <code>Dt. Execução</code>), em qualquer subpasta e com qualquer nome — só contam as cidades que aparecem nas atividades;</li>
             <li>opcional: a planilha <b>Descrição serviço</b> (colunas <code>SERVICO</code> e <code>CATEGORIA</code>); sem ela, o site usa a própria cópia.</li>
           </ul></li>
-        <li>Depois de colocar arquivos novos na pasta, clique em <b>↻ Atualizar</b>. Arquivos que não mudaram não são lidos de novo.</li>
+        <li>Para a subpasta ser achada, o nome dela precisa ter <b>corte</b> e <b>religa</b> (ex.: “Análise de Corte e Religação”). Depois de colocar arquivos novos nela, clique em <b>↻ Atualizar</b>. Arquivos que não mudaram não são lidos de novo.</li>
       </ol>
       <p class="nota-secao">Tudo roda no navegador: os arquivos não são enviados para nenhum servidor. Na primeira vez, o navegador baixa o Python (cerca de 30 MB), que depois fica em cache. Use o Chrome ou o Edge.</p>
-      <button type="button" class="btn-principal" id="btnConectar2">📁 Conectar pasta</button>
+      <p class="aviso-filtro" id="semCentral" hidden>Nenhuma pasta conectada na Central de links ainda. Abra a <b>Central de links</b>, conecte a pasta lá e volte a abrir este painel pelo link dela.</p>
+      <button type="button" class="btn-principal" id="btnConectar2" hidden>▶ Carregar a pasta da Central</button>
     </div>
   </section>
 
@@ -396,7 +395,7 @@ body.imprimindo main { max-width:1020px; margin:0 auto; }                       
 
 <script>
 "use strict";
-const VERSAO_SITE = "v70-20261230";
+const VERSAO_SITE = "v71-20261230";
 
 // ===================== utilidades =====================
 const $ = (id) => document.getElementById(id);
@@ -2103,7 +2102,7 @@ function progresso(pct, texto) {
   if (pct != null) { $("progBarra").style.width = pct + "%"; mostraEtapas(etapaDe(pct)); }
 }
 function escondeProgresso() { $("progresso").hidden = true; mostraEtapas(null); inicioAnalise = 0; habilita(true); }
-function habilita(sim) { for (const id of ["btnConectar", "btnConectar2"]) $(id).disabled = !sim; $("btnAtualizar").disabled = !sim || !pastaHandle; }
+function habilita(sim) { for (const id of ["btnConectar2"]) $(id).disabled = !sim; $("btnAtualizar").disabled = !sim || !pastaHandle; }
 $("btnCopiar").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("log").textContent); toast("Detalhes copiados."); } catch (e) { toast("Não foi possível copiar.", true); } });
 
 const EXT = /\.(xlsx|xlsm|xlsb|xls|csv)$/i;
@@ -2187,46 +2186,19 @@ async function pastaGuardada() {
 async function lePastaHandle() {
   try {
     if ((await pastaHandle.queryPermission({ mode: "read" })) !== "granted" && (await pastaHandle.requestPermission({ mode: "read" })) !== "granted") {
-      aviso("Sem permissão para ler a pasta. Clique em Conectar pasta."); return;
+      aviso("Sem permissão para ler a pasta. Clique em “Carregar a pasta da Central” ou conecte a pasta de novo na Central de links."); return;
     }
     pastaNome = pastaHandle.name;
     status("Procurando a pasta do painel…");
-    $("btnConectar2").onclick = null; $("btnConectar2").textContent = "📁 Conectar pasta";
     const achada = await achaPastaPainel(pastaHandle);
     if (achada) { pastaNome = `${pastaHandle.name}/${achada.caminho}`; toast(`Pasta do painel encontrada: ${achada.caminho} — lendo só ela`); }
     status("Listando os arquivos…");
     analisa(await arquivosDaPasta(achada ? achada.handle : pastaHandle));
   } catch (e) { aviso("Não foi possível ler a pasta: " + e.message); habilita(true); }
 }
-async function conecta() {
-  if ("showDirectoryPicker" in window) {
-    try { pastaHandle = await window.showDirectoryPicker({ id: "cortes", mode: "read" }); }
-    catch (e) { return; }                                    // cancelou
-    guardaPasta(pastaHandle); habilita(true); lePastaHandle();
-  } else $("inputPasta").click();                            // Firefox/Safari: escolha comum de pasta (sem Atualizar)
-}
-$("btnConectar").addEventListener("click", conecta);
-$("btnConectar2").addEventListener("click", (e) => { if (!$("btnConectar2").onclick) conecta(e); });
+$("btnConectar2").addEventListener("click", (e) => { e.stopPropagation(); if (pastaHandle) lePastaHandle(); });
 $("btnAtualizar").addEventListener("click", () => { if (pastaHandle) lePastaHandle(); });
-$("inputPasta").addEventListener("change", (e) => {
-  // Firefox/Safari: a lista já vem com os caminhos; fica só o que está dentro da subpasta do painel, se houver
-  let todos = [...e.target.files], sub = null;
-  for (const f of todos) {
-    const partes = (f.webkitRelativePath || "").split("/").slice(0, -1);
-    const i = partes.findIndex((p, j) => j > 0 && ehPastaPainel(p));
-    if (i > 0 && (!sub || i < sub.split("/").length - 1)) sub = partes.slice(0, i + 1).join("/");
-  }
-  if (sub) {
-    todos = todos.filter((f) => (f.webkitRelativePath || "").startsWith(sub + "/"));
-    toast(`Pasta do painel encontrada: ${sub.split("/").slice(1).join("/")} — lendo só ela`);
-  }
-  const relDe = (f) => (sub ? (f.webkitRelativePath || "").slice(sub.length + 1) : (f.webkitRelativePath || f.name).split("/").slice(1).join("/")) || f.name;
-  IGNORADOS = todos.filter((f) => !EXT.test(f.name) && !ignorar(f.name)).map((f) => ({ arquivo: relDe(f), tipo: "não usado", linhas: 0, obs: motivoIgnorado(f.name) }));
-  const arquivos = todos.filter((f) => EXT.test(f.name) && !f.name.startsWith("~$")).map((f) => ({
-    nome: relDe(f), arquivo: f, tamanho: f.size, modificado: f.lastModified }));
-  pastaNome = sub || (arquivos.length ? (e.target.files[0].webkitRelativePath || "").split("/")[0] : "");
-  analisa(arquivos); e.target.value = "";
-});
+
 
 $("fAtivas").checked = le("cortes_ativas", false) === true;
 $("fPend").checked = le("cortes_pend2", true) !== false;
@@ -2250,9 +2222,9 @@ function esperaUmClique() {                               // o navegador só ped
 }
 (async () => {
   if (window.Worker) { novoWorker(); worker.postMessage({ fase: "preparar" }); }          // o Python já começa a baixar
-  if (!("showDirectoryPicker" in window)) return;
+  if (!("showDirectoryPicker" in window)) { aviso("Este painel lê a pasta conectada na Central de links: abra no Chrome ou no Edge."); return; }
   pastaHandle = await pastaGuardada();
-  if (!pastaHandle) return;
+  if (!pastaHandle) { $("semCentral").hidden = false; return; }
   pastaNome = pastaHandle.name; habilita(true);
   const ultimo = await leUltimo();
   if (ultimo && ultimo.dados && (ultimo.pasta === pastaHandle.name || String(ultimo.pasta || "").startsWith(pastaHandle.name + "/"))) {
@@ -2265,8 +2237,7 @@ function esperaUmClique() {                               // o navegador só ped
   try { permissao = await pastaHandle.queryPermission({ mode: "read" }); } catch (e) { /* navegador sem consulta */ }
   if (permissao === "granted") { lePastaHandle(); return; }                               // permissão salva: lê sem clique
   status(statusOcioso = (DADOS ? statusOcioso + " · " : "") + `Clique em qualquer lugar da página para atualizar a pasta “${pastaNome}”`);
-  const b = $("btnConectar2"); if (b && !DADOS) b.textContent = `▶ Carregar a pasta “${pastaNome}”`;
-  if (b && !DADOS) b.onclick = (e) => { e.stopPropagation(); lePastaHandle(); };
+  const b = $("btnConectar2"); if (b && !DADOS) { b.textContent = `▶ Carregar a pasta “${pastaNome}”`; b.hidden = false; }
   esperaUmClique();
 })();
 </script>

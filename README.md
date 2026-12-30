@@ -5,7 +5,7 @@ SharePoint e mostra o saldo de economias, os cortes × religações, o pós-cort
 
 ## Como usar
 
-Abra o site (GitHub Pages deste repositório) no **Chrome ou Edge**, clique em **📁 Conectar pasta** e escolha a pasta do
+Abra o site (GitHub Pages deste repositório) no **Chrome ou Edge**, pelo link da **Central de links**, onde a pasta é conectada (este painel não tem mais o botão “Conectar pasta”; veja `PROMPT_CENTRAL_DE_LINKS.md`). A Central guarda a pasta do
 SharePoint sincronizada no computador pelo OneDrive. As subpastas também são lidas. Depois de colocar arquivos novos
 na pasta, clique em **↻ Atualizar**: arquivos que não mudaram não são lidos de novo (a leitura fica guardada no navegador).
 
@@ -67,7 +67,7 @@ O link compartilhável guarda os itens escolhidos separados por `|`.
 
 - **Explicações no `?`**: os textos de como ler e como foi calculado ficam no `?` ao lado do título de cada cartão, gráfico e KPI. Aparecem ao passar o mouse, no foco do teclado ou ao tocar no celular.
 - **Resultado reaproveitado**: se a pasta não mudou (mesmos arquivos, mesmo conteúdo, mesma versão do painel) no mesmo dia, o painel abre o resultado já calculado sem rodar o Python de novo. O ⬇ Base calculada (Excel) e o 🔎 Procurar matrícula refazem a análise sozinhos quando pedidos.
-- **Pasta da central de links**: todos os painéis em `comercialadrclaude-adr.github.io` dividem o armazenamento do navegador. A pasta-raiz conectada fica em um espaço combinado (IndexedDB `aguas_central_pasta`, loja `pasta`, chave `raiz`). Ao abrir, o painel usa a pasta de lá (e acha a subpasta dele pelo nome); quando alguém conecta pelo painel, ele também grava lá. Para a central de links fazer o mesmo, ela grava o handle escolhido assim:
+- **Pasta da central de links** (única forma de abrir a pasta desde a v71): todos os painéis em `comercialadrclaude-adr.github.io` dividem o armazenamento do navegador. A pasta-raiz conectada fica em um espaço combinado (IndexedDB `aguas_central_pasta`, loja `pasta`, chave `raiz`). Ao abrir, o painel usa a pasta de lá (e acha a subpasta dele pelo nome); quando alguém conecta pelo painel, ele também grava lá. Para a central de links fazer o mesmo, ela grava o handle escolhido assim:
 
   ```js
   const r = indexedDB.open("aguas_central_pasta", 1);
