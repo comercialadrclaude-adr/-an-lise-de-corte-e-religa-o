@@ -322,7 +322,7 @@ body.imprimindo main { max-width:1020px; margin:0 auto; }                       
 <header class="top">
   <div class="top-linha">
     <div>
-      <div class="eyebrow">Águas do Rio • Relatório Executivo <span class="versao" id="versao">v69</span></div>
+      <div class="eyebrow">Águas do Rio • Relatório Executivo <span class="versao" id="versao">v70</span></div>
       <h1 id="titulo">Análise de Corte e Religação</h1>
     </div>
     <div class="ferramentas">
@@ -396,7 +396,7 @@ body.imprimindo main { max-width:1020px; margin:0 auto; }                       
 
 <script>
 "use strict";
-const VERSAO_SITE = "v69-20261230";
+const VERSAO_SITE = "v70-20261230";
 
 // ===================== utilidades =====================
 const $ = (id) => document.getElementById(id);
@@ -2164,10 +2164,25 @@ function bancoPasta() {
     r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error);
   });
 }
-async function guardaPasta(h) { try { const db = await bancoPasta(); db.transaction("pasta", "readwrite").objectStore("pasta").put(h, "atual"); } catch (e) { /* sem armazenamento */ } }
+// Pasta da central de links: todos os painéis em comercialadrclaude-adr.github.io dividem o armazenamento do navegador.
+// A central (ou o painel que conectar primeiro) guarda a pasta-raiz aqui; os outros reaproveitam sem pedir de novo.
+const CENTRAL_DB = "aguas_central_pasta", CENTRAL_LOJA = "pasta", CENTRAL_CHAVE = "raiz";
+function bancoCentral() {
+  return new Promise((ok, erro) => {
+    const r = indexedDB.open(CENTRAL_DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(CENTRAL_LOJA);
+    r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error);
+  });
+}
+const leLoja = (db, loja, chave) => new Promise((ok) => { const r = db.transaction(loja).objectStore(loja).get(chave); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); });
+async function guardaPasta(h) {
+  try { const db = await bancoPasta(); db.transaction("pasta", "readwrite").objectStore("pasta").put(h, "atual"); } catch (e) { /* sem armazenamento */ }
+  try { const db = await bancoCentral(); db.transaction(CENTRAL_LOJA, "readwrite").objectStore(CENTRAL_LOJA).put(h, CENTRAL_CHAVE); } catch (e) { /* sem armazenamento */ }
+}
 async function pastaGuardada() {
-  try { const db = await bancoPasta(); return await new Promise((ok) => { const r = db.transaction("pasta").objectStore("pasta").get("atual"); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); }); }
-  catch (e) { return null; }
+  // a da central vem primeiro: trocar a pasta na central vale para todos os painéis
+  try { const c = await leLoja(await bancoCentral(), CENTRAL_LOJA, CENTRAL_CHAVE); if (c && c.kind === "directory") return c; } catch (e) { /* sem central */ }
+  try { return await leLoja(await bancoPasta(), "pasta", "atual"); } catch (e) { return null; }
 }
 async function lePastaHandle() {
   try {
@@ -2240,7 +2255,7 @@ function esperaUmClique() {                               // o navegador só ped
   if (!pastaHandle) return;
   pastaNome = pastaHandle.name; habilita(true);
   const ultimo = await leUltimo();
-  if (ultimo && ultimo.dados && ultimo.pasta === pastaHandle.name) {
+  if (ultimo && ultimo.dados && (ultimo.pasta === pastaHandle.name || String(ultimo.pasta || "").startsWith(pastaHandle.name + "/"))) {
     try {
       carregaDados(ultimo.dados);
       status(statusOcioso = `Pasta: ${pastaNome} — mostrando a leitura de ${new Date(ultimo.quando).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`);

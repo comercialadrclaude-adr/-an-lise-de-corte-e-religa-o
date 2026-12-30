@@ -67,6 +67,15 @@ O link compartilhável guarda os itens escolhidos separados por `|`.
 
 - **Explicações no `?`**: os textos de como ler e como foi calculado ficam no `?` ao lado do título de cada cartão, gráfico e KPI. Aparecem ao passar o mouse, no foco do teclado ou ao tocar no celular.
 - **Resultado reaproveitado**: se a pasta não mudou (mesmos arquivos, mesmo conteúdo, mesma versão do painel) no mesmo dia, o painel abre o resultado já calculado sem rodar o Python de novo. O ⬇ Base calculada (Excel) e o 🔎 Procurar matrícula refazem a análise sozinhos quando pedidos.
+- **Pasta da central de links**: todos os painéis em `comercialadrclaude-adr.github.io` dividem o armazenamento do navegador. A pasta-raiz conectada fica em um espaço combinado (IndexedDB `aguas_central_pasta`, loja `pasta`, chave `raiz`). Ao abrir, o painel usa a pasta de lá (e acha a subpasta dele pelo nome); quando alguém conecta pelo painel, ele também grava lá. Para a central de links fazer o mesmo, ela grava o handle escolhido assim:
+
+  ```js
+  const r = indexedDB.open("aguas_central_pasta", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("pasta");
+  r.onsuccess = () => r.result.transaction("pasta", "readwrite").objectStore("pasta").put(handleDaPasta, "raiz");
+  ```
+
+  A central e os painéis precisam estar no mesmo endereço (`https://comercialadrclaude-adr.github.io/...`). A permissão do navegador vale para o endereço todo: com “Permitir em todas as visitas” a pasta abre sozinha; sem isso, abre no primeiro clique na página.
 - **Pasta com várias subpastas**: pode conectar uma pasta maior (ex.: a raiz do OneDrive). Antes de ler, o painel procura, só pelo nome e até 3 níveis abaixo, a subpasta do painel: nome com “corte” e “religa” (sem acento, maiúsculas ou pontuação, ex.: “Análise de Corte e Religação”) ou um de `NOMES_PASTA_PAINEL` no `index.html`. Achando, lê só ela (e as subpastas dela); se não achar, ou se a pasta conectada já for a do painel, lê a pasta toda como antes.
 - **Arquivos grandes**: o .xlsx “plano” (gerado pelo sistema, com `sheet1.xml` solto no zip) e o .xlsx normal de uma aba só (salvo pelo Excel, como o cadastro) são lidos em partes de 4 MB, só nas colunas usadas (cerca de 6× mais rápido que o openpyxl) — arquivos de 150 MB ou mais não estouram a memória do navegador (“Unable to allocate output buffer”).
 - **Formatos lidos**: `.xlsx`, `.xlsm`, `.xlsb` (o leitor pyxlsb é instalado só quando a pasta tem .xlsb), `.xls` e `.csv`. Arquivos da pasta em outro formato (ou sem extensão, ou download que não terminou) aparecem em Dados → Bases carregadas como “não usado”, com o motivo.
