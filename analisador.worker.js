@@ -78,6 +78,14 @@ function mensagemAmigavel(erro) {
 // ===== Arquivos já lidos (guardados no navegador, IndexedDB) =====
 // Arquivo com o mesmo caminho, tamanho e data de alteração não é lido de novo: o Python recebe a leitura guardada.
 const CACHE = "/cache";
+const RESULTADO = `${CACHE}/resultado.json`;
+function leJson(texto, oQue) {
+  try { return JSON.parse(texto); }
+  catch (e) {
+    const ini = JSON.stringify(String(texto || "").slice(0, 30)).replace(/\\u0000/g, "␀");
+    throw new Error(`O ${oQue} veio corrompido (${(String(texto || "").length / 1e6).toFixed(1)} MB; começa com ${ini}). Clique em ↻ Atualizar; se repetir, use “Limpar leituras guardadas” na aba Dados.`);
+  }
+}
 const BANCO = "cortes_cache";
 const LIMITE_MB = 1500;                            // acima disso, apaga o que não é da pasta atual
 
@@ -176,17 +184,20 @@ async function faseAnalisar(arquivos, { silencioso = false, semAtalho = false } 
     if (pronto && pronto.assinatura === assinatura && pronto.json) {
       pendentes.clear(); analiseFeita = false;
       avisa("etapa", { texto: "Nada mudou na pasta: usando o resultado já calculado hoje…" });
-      const dados = JSON.parse(pronto.json); dados.reaproveitado = true;
-      avisa("resultado", { dados });
-      return;
+      let dados = null;
+      try { dados = JSON.parse(pronto.json); } catch (e) { dados = null; }   // resultado guardado estragado: calcula de novo
+      if (dados) { dados.reaproveitado = true; avisa("resultado", { dados }); return; }
+      try { await bancoTransacao(db, (st) => st.delete("resultado")); } catch (e) { /* calcula de novo de qualquer jeito */ }
     }
   }
   FS.writeFile(`${CACHE}/meta.json`, JSON.stringify({ versao, arquivos: meta }));
   avisa("etapa", { texto: reaproveitados ? `Lendo os arquivos novos (${reaproveitados} já lidos antes)…` : "Lendo os arquivos…" });
   const analisar = pyodide.globals.get("analisar");
-  const json = analisar(PASTA, (pct, texto) => avisa("progresso", { pct, texto }));
+  analisar(PASTA, (pct, texto) => avisa("progresso", { pct, texto }), RESULTADO);
   analisar.destroy();
-  const dados = JSON.parse(json);
+  const json = new TextDecoder("utf-8").decode(FS.readFile(RESULTADO));
+  try { FS.unlink(RESULTADO); } catch (e) { /* já foi */ }
+  const dados = leJson(json, "resultado da análise");
   pendentes.clear(); analiseFeita = true;
   if (db && dados.cache_invalido && dados.cache_invalido.length) {            // leituras guardadas que não abriram: apaga
     try { await bancoTransacao(db, (st) => dados.cache_invalido.forEach((id) => st.delete(id))); } catch (e) { /* tenta na próxima */ }
@@ -245,7 +256,7 @@ async function faseProcura(mat) {
   const procura = pyodide.globals.get("procura");
   const json = procura(String(mat || ""));
   procura.destroy();
-  avisa("procura", { dados: JSON.parse(json) });
+  avisa("procura", { dados: leJson(json, "resultado da busca") });
 }
 
 async function limpaCache() {
