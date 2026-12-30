@@ -5,6 +5,7 @@ analisar(pasta, progresso) -> JSON com as bases do painel
 excel()                    -> grava /dados/Base_Cortes.xlsx (aba Dados, botão de baixar)
 """
 import json
+import math
 import sys
 import warnings
 
@@ -22,14 +23,44 @@ except ModuleNotFoundError as erro:  # worker antigo guardado no cache do navega
 _estado = {}
 
 
-def analisar(pasta, progresso):
+_SIMPLES = {str, int, bool, type(None)}
+
+
+def _limpa(v):
+    """NaN/Infinito viram null (o JSON do navegador não aceita NaN) e números do numpy viram números comuns."""
+    if isinstance(v, dict):
+        return {k: _limpa(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        if all(type(x) in _SIMPLES for x in v):         # caso comum (colunas de texto): nada a limpar
+            return v
+        return [_limpa(x) for x in v]
+    if hasattr(v, "item") and not isinstance(v, (str, bytes)):
+        try:
+            v = v.item()
+        except (ValueError, TypeError):
+            return str(v)
+    if isinstance(v, float) and not math.isfinite(v):
+        return None
+    return v
+
+
+def _grava(obj, destino):
+    texto = json.dumps(_limpa(obj), ensure_ascii=False, allow_nan=False, default=str)
+    if not destino:
+        return texto
+    with open(destino, "w", encoding="utf-8") as f:     # o resultado vai por arquivo: uma string enorme do Python
+        f.write(texto)                                  # para o JavaScript pode chegar corrompida
+    return len(texto)
+
+
+def analisar(pasta, progresso, destino=None):
     analise = Analise(pasta, progresso=progresso)
     _estado["analise"] = analise
-    return json.dumps(analise.executar(), ensure_ascii=False)
+    return _grava(analise.executar(), destino)
 
 
 def procura(mat):
-    return json.dumps(_estado["analise"].procura(mat), ensure_ascii=False, default=str)
+    return _grava(_estado["analise"].procura(mat), None)
 
 
 def excel(destino):
