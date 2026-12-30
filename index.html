@@ -322,7 +322,7 @@ body.imprimindo main { max-width:1020px; margin:0 auto; }                       
 <header class="top">
   <div class="top-linha">
     <div>
-      <div class="eyebrow">Águas do Rio • Relatório Executivo <span class="versao" id="versao">v71</span></div>
+      <div class="eyebrow">Águas do Rio • Relatório Executivo <span class="versao" id="versao">v72</span></div>
       <h1 id="titulo">Análise de Corte e Religação</h1>
     </div>
     <div class="ferramentas">
@@ -393,9 +393,10 @@ body.imprimindo main { max-width:1020px; margin:0 auto; }                       
 <button type="button" class="btn-just" id="btnSair" hidden>✕ Sair da apresentação</button>
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script src="pasta-do-painel.js?v=v72-20261230"></script>
 <script>
 "use strict";
-const VERSAO_SITE = "v71-20261230";
+const VERSAO_SITE = "v72-20261230";
 
 // ===================== utilidades =====================
 const $ = (id) => document.getElementById(id);
@@ -2070,7 +2071,8 @@ function novoWorker() {
     else if (m.tipo === "pronto") { if (!inicioAnalise) status(statusOcioso); }
     else if (m.tipo === "resultado") {
       escondeProgresso(); carregaDados(m.dados); analiseNoWorker = true;
-      const n = m.dados.arquivos.filter((a) => a.tipo !== "erro" && a.tipo !== "não usado").length;
+      const usados = m.dados.arquivos.filter((a) => a.tipo !== "erro" && a.tipo !== "não usado"), n = usados.length;
+      PastaDoPainel.mostraData("corte", $("titulo"), usados.map((a) => ({ nome: a.arquivo, modificado: datasLidas.get(a.arquivo) })));
       // leitura concluída: o cabeçalho fica limpo; pasta, hora e detalhes da leitura vão para a aba Dados
       LEITURA = { pasta: pastaNome, n, hora: new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) };
       status(statusOcioso = ""); $("detalhes").hidden = true; sujo.dados = true; if (abaAtual === "dados") renderAba("dados");
@@ -2144,6 +2146,7 @@ async function arquivosDaPasta(handle, prefixo = "") {
   }
   return lista;
 }
+let datasLidas = new Map();                                      // data de modificação de cada arquivo enviado (data embaixo do título)
 function analisa(arquivos) {
   if (!arquivos.length) { aviso("A pasta não tem planilhas (.xlsx, .xlsb, .xls ou .csv)."); return; }
   if (!arquivos.some((a) => /^atividades-/i.test(a.nome.split("/").pop()))) {
@@ -2152,6 +2155,7 @@ function analisa(arquivos) {
   aviso(""); habilita(false); inicioAnalise = Date.now(); mostraProgresso(`Lendo ${arquivos.length} arquivo(s)…`);
   if (!DADOS) { $("inicio").hidden = true; $("esqueleto").hidden = false; }
   if (!worker) novoWorker();
+  datasLidas = new Map(arquivos.map((a) => [a.nome, a.modificado]));
   worker.postMessage({ fase: "analisar", arquivos });
 }
 
@@ -2194,7 +2198,7 @@ async function lePastaHandle() {
     if (achada) { pastaNome = `${pastaHandle.name}/${achada.caminho}`; toast(`Pasta do painel encontrada: ${achada.caminho} — lendo só ela`); }
     status("Listando os arquivos…");
     analisa(await arquivosDaPasta(achada ? achada.handle : pastaHandle));
-  } catch (e) { aviso("Não foi possível ler a pasta: " + e.message); habilita(true); }
+  } catch (e) { aviso(PastaDoPainel.sumiu(e) ? PastaDoPainel.TEXTOS.sumiu(pastaHandle.name) : "Não foi possível ler a pasta: " + e.message); habilita(true); }
 }
 $("btnConectar2").addEventListener("click", (e) => { e.stopPropagation(); if (pastaHandle) lePastaHandle(); });
 $("btnAtualizar").addEventListener("click", () => { if (pastaHandle) lePastaHandle(); });
@@ -2230,6 +2234,7 @@ function esperaUmClique() {                               // o navegador só ped
   if (ultimo && ultimo.dados && (ultimo.pasta === pastaHandle.name || String(ultimo.pasta || "").startsWith(pastaHandle.name + "/"))) {
     try {
       carregaDados(ultimo.dados);
+      PastaDoPainel.mostraData("corte", $("titulo"), PastaDoPainel.guardada("corte"));
       status(statusOcioso = `Pasta: ${pastaNome} — mostrando a leitura de ${new Date(ultimo.quando).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`);
     } catch (e) { /* formato antigo: espera a leitura nova */ }
   }

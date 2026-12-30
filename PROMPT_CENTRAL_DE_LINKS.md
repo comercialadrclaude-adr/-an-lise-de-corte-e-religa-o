@@ -47,6 +47,12 @@ O que fazer:
 
 ---
 
+> **30/12/2026:** todos os painéis da conta já foram ligados. O código comum é o `pasta-do-painel.js` (acha a subpasta pelo nome
+> do painel, cuida da permissão, dos avisos e da data embaixo do nome) e é igual em todos os repositórios. Para um painel novo,
+> copie esse arquivo e acrescente o painel na lista `PAINEIS`.
+
+---
+
 ## 2. Para a Central de links
 
 ```text
