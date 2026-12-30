@@ -322,7 +322,7 @@ body.imprimindo main { max-width:1020px; margin:0 auto; }                       
 <header class="top">
   <div class="top-linha">
     <div>
-      <div class="eyebrow">Águas do Rio • Relatório Executivo <span class="versao" id="versao">v67</span></div>
+      <div class="eyebrow">Águas do Rio • Relatório Executivo <span class="versao" id="versao">v68</span></div>
       <h1 id="titulo">Análise de Corte e Religação</h1>
     </div>
     <div class="ferramentas">
@@ -396,7 +396,7 @@ body.imprimindo main { max-width:1020px; margin:0 auto; }                       
 
 <script>
 "use strict";
-const VERSAO_SITE = "v67-20261230";
+const VERSAO_SITE = "v68-20261230";
 
 // ===================== utilidades =====================
 const $ = (id) => document.getElementById(id);
@@ -2110,6 +2110,28 @@ const EXT = /\.(xlsx|xlsm|xlsb|xls|csv)$/i;
 let IGNORADOS = [];                                             // arquivos da pasta que não são planilha lida (aparecem em Bases carregadas)
 const motivoIgnorado = (nome) => { const m = nome.match(/\.([^./\\]+)$/); return m ? `formato .${m[1]} não é lido (salve como .xlsx${/crdownload|part|tmp/i.test(m[1]) ? "; parece um download que não terminou" : ""})` : "arquivo sem extensão: salve como .xlsx"; };
 const ignorar = (nome) => nome.startsWith("~$") || nome.startsWith(".") || /^(desktop\.ini|thumbs\.db)$/i.test(nome) || /^Base_Cortes/i.test(nome);
+// A pasta conectada pode ter várias subpastas (ex.: a raiz do OneDrive): o painel procura, só pelo nome, a subpasta
+// do painel e lê apenas ela. Vale o nome com "corte" e "religa" (sem acento, maiúsculas ou pontuação) ou um da lista.
+const NOMES_PASTA_PAINEL = ["Análise de Corte e Religação", "analise-corte-religacao", "analisecortados"];
+const chavePasta = (n) => String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const ehPastaPainel = (n) => { const k = chavePasta(n); return NOMES_PASTA_PAINEL.some((x) => k === chavePasta(x)) || (k.includes("corte") && k.includes("religa")); };
+async function achaPastaPainel(handle, fundo = 3) {        // só lê nomes de pastas, nível por nível, até 3 níveis abaixo
+  if (ehPastaPainel(handle.name)) return null;              // a conectada já é a do painel: lê ela toda
+  let nivel = [{ h: handle, caminho: "" }];
+  for (let d = 0; d < fundo && nivel.length; d++) {
+    const prox = [];
+    for (const { h, caminho } of nivel) {
+      for await (const [nome, item] of h.entries()) {
+        if (item.kind !== "directory" || nome.startsWith(".")) continue;
+        const c = caminho ? caminho + "/" + nome : nome;
+        if (ehPastaPainel(nome)) return { handle: item, caminho: c };
+        prox.push({ h: item, caminho: c });
+      }
+    }
+    nivel = prox;
+  }
+  return null;
+}
 async function arquivosDaPasta(handle, prefixo = "") {
   const lista = [];
   if (!prefixo) IGNORADOS = [];
@@ -2153,9 +2175,12 @@ async function lePastaHandle() {
       aviso("Sem permissão para ler a pasta. Clique em Conectar pasta."); return;
     }
     pastaNome = pastaHandle.name;
-    status("Listando os arquivos…");
+    status("Procurando a pasta do painel…");
     $("btnConectar2").onclick = null; $("btnConectar2").textContent = "📁 Conectar pasta";
-    analisa(await arquivosDaPasta(pastaHandle));
+    const achada = await achaPastaPainel(pastaHandle);
+    if (achada) { pastaNome = `${pastaHandle.name}/${achada.caminho}`; toast(`Pasta do painel encontrada: ${achada.caminho} — lendo só ela`); }
+    status("Listando os arquivos…");
+    analisa(await arquivosDaPasta(achada ? achada.handle : pastaHandle));
   } catch (e) { aviso("Não foi possível ler a pasta: " + e.message); habilita(true); }
 }
 async function conecta() {
@@ -2169,10 +2194,22 @@ $("btnConectar").addEventListener("click", conecta);
 $("btnConectar2").addEventListener("click", (e) => { if (!$("btnConectar2").onclick) conecta(e); });
 $("btnAtualizar").addEventListener("click", () => { if (pastaHandle) lePastaHandle(); });
 $("inputPasta").addEventListener("change", (e) => {
-  IGNORADOS = [...e.target.files].filter((f) => !EXT.test(f.name) && !ignorar(f.name)).map((f) => ({ arquivo: (f.webkitRelativePath || f.name).split("/").slice(1).join("/") || f.name, tipo: "não usado", linhas: 0, obs: motivoIgnorado(f.name) }));
-  const arquivos = [...e.target.files].filter((f) => EXT.test(f.name) && !f.name.startsWith("~$")).map((f) => ({
-    nome: (f.webkitRelativePath || f.name).split("/").slice(1).join("/") || f.name, arquivo: f, tamanho: f.size, modificado: f.lastModified }));
-  pastaNome = arquivos.length ? (e.target.files[0].webkitRelativePath || "").split("/")[0] : "";
+  // Firefox/Safari: a lista já vem com os caminhos; fica só o que está dentro da subpasta do painel, se houver
+  let todos = [...e.target.files], sub = null;
+  for (const f of todos) {
+    const partes = (f.webkitRelativePath || "").split("/").slice(0, -1);
+    const i = partes.findIndex((p, j) => j > 0 && ehPastaPainel(p));
+    if (i > 0 && (!sub || i < sub.split("/").length - 1)) sub = partes.slice(0, i + 1).join("/");
+  }
+  if (sub) {
+    todos = todos.filter((f) => (f.webkitRelativePath || "").startsWith(sub + "/"));
+    toast(`Pasta do painel encontrada: ${sub.split("/").slice(1).join("/")} — lendo só ela`);
+  }
+  const relDe = (f) => (sub ? (f.webkitRelativePath || "").slice(sub.length + 1) : (f.webkitRelativePath || f.name).split("/").slice(1).join("/")) || f.name;
+  IGNORADOS = todos.filter((f) => !EXT.test(f.name) && !ignorar(f.name)).map((f) => ({ arquivo: relDe(f), tipo: "não usado", linhas: 0, obs: motivoIgnorado(f.name) }));
+  const arquivos = todos.filter((f) => EXT.test(f.name) && !f.name.startsWith("~$")).map((f) => ({
+    nome: relDe(f), arquivo: f, tamanho: f.size, modificado: f.lastModified }));
+  pastaNome = sub || (arquivos.length ? (e.target.files[0].webkitRelativePath || "").split("/")[0] : "");
   analisa(arquivos); e.target.value = "";
 });
 
