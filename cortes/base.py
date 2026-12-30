@@ -35,7 +35,7 @@ def _uma_matricula(v):
 
 
 def matricula(serie):
-    """Só os dígitos, sem zeros à esquerda (101877734.0 e 0101877734 -> 101877734); vazio vira NaN."""
+    """Só os dígitos, sem zeros à esquerda (100000001.0 e 0100000001 -> 100000001); vazio vira NaN."""
     return pd.Series([_uma_matricula(v) for v in serie.tolist()], index=serie.index, dtype=object)
 
 

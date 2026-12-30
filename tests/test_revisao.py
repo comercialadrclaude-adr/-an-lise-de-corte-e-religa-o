@@ -42,7 +42,7 @@ def test_religacao_e_novo_corte_no_mesmo_dia(tmp_path):
 
 
 def test_matricula_com_zero_a_esquerda_cruza_com_o_cadastro():
-    assert base.matricula(pd.Series(["0101877734", "101877734", "101877734.0", "000"])).tolist()[:3] == ["101877734"] * 3
+    assert base.matricula(pd.Series(["0100000001", "100000001", "100000001.0", "000"])).tolist()[:3] == ["100000001"] * 3
 
 
 def test_valor_sem_centavos():
@@ -135,8 +135,8 @@ def test_catalogo_da_pasta_completa_com_padrao_e_aceita_categoria_sem_acento():
 
 
 def test_base_do_dia_com_outro_nome_entra_como_atividades(tmp_path):
-    _ativ(tmp_path, [["R", "1", "100607645", CORTE, "20/05/26", "Finalizada", "A"]])
-    pd.DataFrame([["100607645", 4, 56, "110010-VISTORIA PÓS CORTE", "12/11/26", "Finalizada"]],
+    _ativ(tmp_path, [["R", "1", "100000002", CORTE, "20/05/26", "Finalizada", "A"]])
+    pd.DataFrame([["100000002", 4, 56, "110010-VISTORIA PÓS CORTE", "12/11/26", "Finalizada"]],
                  columns=["Matrícula", "Setor", "Número da Quadra", "Código/Descrição", "Data", "Status da Atividade"]) \
         .to_excel(os.path.join(tmp_path, "Base dia 12.xlsx"), index=False)
     a = Analise(str(tmp_path)); d = a.executar("2026-11-18")
@@ -145,10 +145,10 @@ def test_base_do_dia_com_outro_nome_entra_como_atividades(tmp_path):
 
 
 def test_procura_matricula_mostra_linhas_e_cortes(tmp_path):
-    _ativ(tmp_path, [["R", "1", "100607645", CORTE, "20/05/26", "Finalizada", "A"],
-                     ["R", "2", "0100607645", "110010-VISTORIA PÓS CORTE", "12/11/26", "Finalizada", "A"]])
+    _ativ(tmp_path, [["R", "1", "100000002", CORTE, "20/05/26", "Finalizada", "A"],
+                     ["R", "2", "0100000002", "110010-VISTORIA PÓS CORTE", "12/11/26", "Finalizada", "A"]])
     a = Analise(str(tmp_path)); a.executar("2026-11-18")
-    r = a.procura("100607645")
+    r = a.procura("100000002")
     assert [l["categoria"] for l in r["linhas"]] == ["CORTE", "VISTORIA PÓS CORTE"]
     assert r["cortes"][0]["data_pos"] == "2026-11-12"
 

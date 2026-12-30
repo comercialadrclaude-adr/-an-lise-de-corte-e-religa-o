@@ -99,4 +99,4 @@ def test_datas_e_valores():
     assert d[4:].isna().all()
     v = base.valor_br(pd.Series(["R$ 1.234,56", "R$", "R$ 78,84", None]))
     assert v[0] == 1234.56 and pd.isna(v[1]) and v[2] == 78.84 and pd.isna(v[3])
-    assert list(base.matricula(pd.Series(["101877734.0", " 1018 ", None]))[:2]) == ["101877734", "1018"]
+    assert list(base.matricula(pd.Series(["100000001.0", " 1018 ", None]))[:2]) == ["100000001", "1018"]
