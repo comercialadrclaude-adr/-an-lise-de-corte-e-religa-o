@@ -16,7 +16,7 @@ import zipfile
 
 import pandas as pd
 
-from . import cache_arquivos
+from . import cache_arquivos, excel_rapido
 from .config import REGRAS
 
 EXTENSOES = (".xlsx", ".xlsm", ".xlsb", ".xls", ".csv")
@@ -99,6 +99,12 @@ def _texto_celula(interno):
     v = (m.group(1) if m.group(1) is not None else m.group(2)).decode("utf-8", "replace")
     v = html.unescape(v) if "&" in v else v
     return v if v != "" else None
+
+
+def _le_excel(caminho, **opcoes):
+    """pd.read_excel: pelo leitor rápido quando o resultado é garantidamente o mesmo; senão, pelo motor de sempre."""
+    rapido = excel_rapido.le(caminho, **opcoes)
+    return rapido if rapido is not None else pd.read_excel(_fonte(caminho), engine=_motor(caminho), **opcoes)
 
 
 _ULTIMO_PLANO = {"chave": None, "xml": None}        # (não usado mais: a leitura plana vai em partes)
@@ -332,7 +338,7 @@ def _cabecalho(caminho, max_linhas=30):
     if caminho.lower().endswith(".csv"):
         df = _amostra_csv(caminho, max_linhas)
     else:
-        df = pd.read_excel(_fonte(caminho), header=None, dtype=str, nrows=max_linhas, engine=_motor(caminho))
+        df = _le_excel(caminho, header=None, dtype=str, nrows=max_linhas)
     conhecidos = _nomes_conhecidos()
     melhor, nota = 0, (-1, -1)
     for i in range(len(df)):
@@ -354,7 +360,7 @@ def _le_colunas(caminho, linha, colunas):
     if caminho.lower().endswith(".csv"):
         df = _le_csv(caminho, skiprows=linha, header=0, usecols=usar)     # pula o título acima do cabeçalho
     else:
-        df = pd.read_excel(_fonte(caminho), header=linha, dtype=str, usecols=usar, engine=_motor(caminho))
+        df = _le_excel(caminho, header=linha, dtype=str, usecols=usar)
     df.columns = [alvo[chave(c)] for c in df.columns]
     df = df.loc[:, ~df.columns.duplicated()]
     for c in colunas:
@@ -507,8 +513,7 @@ def le_conferencia(caminho):
         melhor = None
         # a maior aba primeiro; se ela vier quase vazia (fórmulas sem o valor gravado), tenta as próximas (no máximo 3 leituras)
         for n, declaradas, aba_c, linha in sorted(candidatas, key=lambda c: (c[0], c[1]), reverse=True)[:3]:
-            lida = pd.read_excel(_fonte(caminho), sheet_name=aba_c, header=linha, engine=_motor(caminho),
-                                 usecols=lambda nome: chave(nome) in alvo).dropna(how="all")
+            lida = _le_excel(caminho, sheet_name=aba_c, header=linha, usecols=lambda nome: chave(nome) in alvo).dropna(how="all")
             m = acha([str(x) for x in lida.columns], "matricula")
             cheias = int(lida[m].notna().sum()) if m else 0
             if melhor is None or (n, cheias) > (melhor[0], melhor[1]):
@@ -558,6 +563,8 @@ def le_pasta(pasta, progresso=None):
         finally:
             cache_arquivos.libera(caminho)
             _ULTIMO_PLANO.update(chave=None, xml=None)
+            _SST.update(chave=None, lista=None)
+            excel_rapido.solta()
         if tipo is None:
             obs = df if isinstance(df, str) else "não é atividades, religação LISC, cadastro nem catálogo"
             relatorio.append({"arquivo": rel, "tipo": "não usado", "linhas": 0, "obs": obs})

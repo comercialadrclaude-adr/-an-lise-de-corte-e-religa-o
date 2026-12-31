@@ -6,7 +6,7 @@ const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSAO}/full/`;
 const PASTA = "/dados";
 // Arquivos do pacote Python que o site copia para o Pyodide (caminho no site -> pasta virtual /app)
 const ARQUIVOS_PY = [
-  "cortes/__init__.py", "cortes/base.py", "cortes/cache_arquivos.py", "cortes/conferencia.py", "cortes/config.py", "cortes/leitura.py",
+  "cortes/__init__.py", "cortes/base.py", "cortes/cache_arquivos.py", "cortes/conferencia.py", "cortes/config.py", "cortes/excel_rapido.py", "cortes/leitura.py",
   "cortes/pipeline.py", "cortes/saida.py", "cortes/regras.json", "cortes/catalogo_servicos.json",
 ];
 const SAIDA_EXCEL = `${PASTA}/Base_Cortes.xlsx`;
@@ -30,6 +30,9 @@ async function preparaPython() {
   await pyodide.loadPackage(["pandas", "micropip", "xlrd"]);
   // openpyxl (.xlsx) não está no Pyodide: vem do PyPI direto (sem a tentativa que falhava e gerava o aviso).
   // xlsxwriter não é instalado: a planilha calculada (Excel) é gravada com o openpyxl.
+  // leitor rápido de .xlsx (vem do próprio Pyodide); sem ele, a leitura segue pelo openpyxl
+  try { await pyodide.loadPackage("python-calamine"); }
+  catch (e) { avisa("log", { linha: `Aviso: leitor rápido de Excel indisponível (${e.message || e}).` }); }
   const micropip = pyodide.pyimport("micropip");
   if (!pyodide.runPython(`import importlib.util; importlib.util.find_spec("openpyxl") is not None`)) {
     try { await micropip.install("openpyxl"); }

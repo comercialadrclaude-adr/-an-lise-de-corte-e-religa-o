@@ -171,3 +171,7 @@ Os testes usam dados sintéticos (`tests/dados_sinteticos.py`) e rodam no GitHub
 - **Religações do mês** (aba Dados → Bases para download): escolha o mês e baixe em CSV todas as OS de religação Finalizadas do mês
   (atividades e planilhas LISC/autoreligação; respeita Sup e cidade), com o corte que cada uma religou no painel (data e mês do corte,
   tipo, dias até religar, se teve pós-corte antes, situação) ou o aviso “sem corte ligado”.
+
+## Leitura rápida dos arquivos .xlsx
+
+`cortes/excel_rapido.py` (o mesmo arquivo nos painéis de Prévia, Corte e Produtividade de Esgoto) lê o .xlsx pelo `python-calamine`, que vem no próprio Pyodide, e acha o cabeçalho lendo só as primeiras linhas. O resultado é o mesmo do openpyxl; quando o arquivo tem algo que os dois tratam diferente, é grande demais para a memória ou o calamine não carrega, a leitura segue pelo openpyxl.
